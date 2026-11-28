@@ -8,12 +8,10 @@ from koch_turtle.koch_geometry import koch_points
 
 
 class KochController(Node):
-    """Célpontok követése pozíció-visszacsatolással és P-szabályozással."""
 
     def __init__(self):
         super().__init__('koch_controller')
         self.order = self.declare_parameter('order', 1).value
-        self.shape = self.declare_parameter('shape', 'curve').value
 
         if self.order not in range(4):
             raise ValueError('Az order értéke 0, 1, 2 vagy 3 lehet.')
@@ -23,14 +21,16 @@ class KochController(Node):
         self.max_linear = 1.5
         self.max_angular = 3.0
         self.position_tolerance = 0.015
-        self.heading_tolerance = 0.05  # Radián, körülbelül 2,9 fok.
+        self.heading_tolerance = 0.05
 
         self.pose = None
         self.targets = []
         self.target_index = 0
         self.max_endpoint_error = 0.0
 
-        self.publisher = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
+        self.publisher = self.create_publisher(
+            Twist, '/turtle1/cmd_vel', 10
+        )
         self.subscription = self.create_subscription(
             Pose, '/turtle1/pose', self.pose_callback, 10
         )
@@ -40,21 +40,17 @@ class KochController(Node):
         """Az első mért pozícióból tervezzük meg a pályát."""
         if self.pose is None:
             self.targets = self.build_targets(msg.x, msg.y)
-            self.get_logger().info(f'Célpontok száma: {len(self.targets)}')
+            self.get_logger().info(
+                f'Célpontok száma: {len(self.targets)}'
+            )
 
         self.pose = msg
 
     def build_targets(self, x, y):
-        """A nyitott Koch-görbe vagy a zárt Koch-hópehely célpontjai."""
+        """A zárt Koch-hópehely célpontjainak előállítása."""
         side = 4.0
         a = (x, y)
         b = (x + side, y)
-
-        if self.shape == 'curve':
-           return koch_points(a, b, self.order)[1:]
-
-        if self.shape != 'snowflake':
-           raise ValueError("A shape értéke 'curve' vagy 'snowflake' lehet.")
 
         # A harmadik csúcs az első oldal alatt van.
         height = side * math.sqrt(3.0) / 2.0
@@ -77,7 +73,9 @@ class KochController(Node):
 
         if distance <= self.position_tolerance:
             self.publisher.publish(Twist())
-            self.max_endpoint_error = max(self.max_endpoint_error, distance)
+            self.max_endpoint_error = max(
+                self.max_endpoint_error, distance
+            )
             self.target_index += 1
 
             if self.target_index == len(self.targets):
@@ -92,7 +90,10 @@ class KochController(Node):
         angle_error = desired_heading - self.pose.theta
 
         # A legrövidebb fordulás előjeles szöge a [-pi, pi] tartományban.
-        angle_error = math.atan2(math.sin(angle_error), math.cos(angle_error))
+        angle_error = math.atan2(
+            math.sin(angle_error),
+            math.cos(angle_error)
+        )
 
         command = Twist()
         command.angular.z = max(
@@ -101,7 +102,10 @@ class KochController(Node):
         )
 
         if abs(angle_error) <= self.heading_tolerance:
-            command.linear.x = min(self.max_linear, self.k_linear * distance)
+            command.linear.x = min(
+                self.max_linear,
+                self.k_linear * distance
+            )
 
         self.publisher.publish(command)
 

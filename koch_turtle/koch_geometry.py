@@ -2,7 +2,6 @@ import math
 
 
 def koch_points(start, end, order):
-    """Visszaadja a Koch-görbe pontjait bejárási sorrendben."""
     if order < 0:
         raise ValueError('A görbe rendje nem lehet negatív.')
 
@@ -12,14 +11,14 @@ def koch_points(start, end, order):
     x0, y0 = start
     x1, y1 = end
 
-    # Az eredeti szakasz egyharmadának megfelelő vektor.
+    # harmadolás
     dx = (x1 - x0) / 3.0
     dy = (y1 - y0) / 3.0
 
     first = (x0 + dx, y0 + dy)
     second = (x0 + 2.0 * dx, y0 + 2.0 * dy)
 
-    # Az első osztópontból indulva +60 fokkal elforgatjuk a vektort.
+    # forgatás
     sin60 = math.sqrt(3.0) / 2.0
     peak = (
         first[0] + 0.5 * dx - sin60 * dy,
